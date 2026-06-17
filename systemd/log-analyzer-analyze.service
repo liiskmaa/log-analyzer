@@ -1,0 +1,17 @@
+[Unit]
+Description=log-analyzer LLM analysis pass (Ollama summary + Slack digest)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=oneshot
+User=logan
+Group=logan
+Environment=LA_CONFIG=/etc/log-analyzer/config.yml
+ExecStart=/opt/log-analyzer/.venv/bin/log-analyzer analyze
+# The LLM is optional: a failure here falls back to a deterministic summary and
+# still exits 0, so the timer is never marked failed because Ollama was busy.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

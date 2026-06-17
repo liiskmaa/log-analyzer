@@ -1,0 +1,25 @@
+[Unit]
+Description=log-analyzer ingest receiver (HTTP endpoint for Fluent Bit records)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=logan
+Group=logan
+Environment=LA_CONFIG=/etc/log-analyzer/config.yml
+ExecStart=/opt/log-analyzer/.venv/bin/log-analyzer ingest
+Restart=always
+RestartSec=2
+TimeoutStopSec=15
+
+# Hardening: the receiver only needs the loopback socket and Postgres -- no log
+# file access (that is Fluent Bit's job).
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

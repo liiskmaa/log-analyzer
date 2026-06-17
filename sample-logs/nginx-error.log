@@ -1,0 +1,4 @@
+2026/06/17 10:07:05 [error] 1234#0: *512 connect() failed (111: Connection refused) while connecting to upstream, client: 203.0.113.5, server: example.com, request: "GET /api/orders HTTP/1.1", upstream: "http://127.0.0.1:3000/api/orders", host: "example.com"
+2026/06/17 10:07:09 [error] 1234#0: *514 connect() failed (111: Connection refused) while connecting to upstream, client: 203.0.113.8, server: example.com, request: "GET /api/users HTTP/1.1", upstream: "http://127.0.0.1:3000/api/users", host: "example.com"
+2026/06/17 10:08:01 [warn] 1234#0: *520 an upstream response is buffered to a temporary file
+2026/06/17 10:08:30 [crit] 1234#0: *530 SSL_do_handshake() failed (SSL: error:0A000412) while SSL handshaking, client: 198.51.100.2, server: 0.0.0.0:443

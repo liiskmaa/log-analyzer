@@ -1,0 +1,76 @@
+# =============================================================================
+# log-analyzer configuration
+# Copy to /etc/log-analyzer/config.yml and edit. Keep this file readable only
+# by the service user (chmod 640) because it contains the Slack webhook.
+# Every value below can also be overridden with an env var: LA_<UPPER_SNAKE>.
+# =============================================================================
+
+database:
+  # Standard libpq connection string. Prefer a dedicated, least-privilege role.
+  dsn: "postgresql://loganalyzer:CHANGE_ME@localhost:5432/loganalyzer"
+  statement_timeout_ms: 30000
+
+# Declared sources are INFORMATIONAL under the Fluent Bit model: the actual file
+# paths live in deploy/fluent-bit.conf. `type` must be a known parser
+# (rails | sidekiq | nginx); the receiver maps each incoming record to a parser
+# by its `source_type` field. Listing them here lets `check` validate types.
+sources:
+  - name: rails
+    type: rails
+  - name: sidekiq
+    type: sidekiq
+  - name: nginx
+    type: nginx
+
+ingest:
+  max_frames: 8                  # stack frames kept per event
+  max_message_chars: 2000        # truncate over-long messages
+  max_raw_excerpt_chars: 4000    # truncate the stored raw block
+
+# HTTP receiver that Fluent Bit's `http` output posts to. Bind to localhost
+# unless Fluent Bit runs on another host; if exposed, set a token.
+ingest_http:
+  host: "127.0.0.1"
+  port: 9881
+  path: "/ingest"
+  token: ""                      # optional shared secret (Bearer / X-Auth-Token)
+  max_body_bytes: 16777216
+  # JSON keys Fluent Bit puts on each record (see deploy/fluent-bit.conf).
+  record_text_key: "log"         # assembled raw record text
+  record_ts_key: "ts"            # json_date_key in the http output
+  record_source_name_key: "source_name"
+  record_source_type_key: "source_type"
+
+aggregate:
+  lookback_minutes: 180          # window used when computing growth context
+
+ollama:
+  enabled: true
+  base_url: "http://localhost:11434"
+  model: "qwen2.5"               # or "llama3.1"; must be pulled in Ollama first
+  timeout_seconds: 120
+  max_groups: 40                 # cap on exception groups sent to the model
+  num_ctx: 8192
+
+thresholds:
+  spike_growth_pct: 100          # +100% vs previous hour counts as a spike
+  spike_min_count: 10            # ...but only if the hour has >= this many events
+  new_critical_min_count: 5      # a brand-new fingerprint reaching this = critical
+  # These classes are always treated as critical regardless of volume.
+  critical_classes:
+    - "ActiveRecord::StatementInvalid"
+    - "PG::Error"
+    - "PG::ConnectionBad"
+    - "Redis::CannotConnectError"
+    - "ActiveRecord::ConnectionTimeoutError"
+    - "Net::OpenTimeout"
+
+slack:
+  enabled: true
+  webhook_url: "https://hooks.slack.com/services/CHANGE/ME/NOW"
+  # Suppress Slack posts below this severity. info < warning < critical.
+  min_severity: "warning"
+  username: "log-analyzer"
+
+logging:
+  level: "INFO"                  # DEBUG | INFO | WARNING | ERROR

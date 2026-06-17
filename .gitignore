@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+config/config.yml
+*.local.yml
+.env
+
+# Gemini CLI files
+GEMINI.md
+.gemini/
+
+# Claude Code files
+CLAUDE.md
+.claude/

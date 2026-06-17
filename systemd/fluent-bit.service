@@ -1,0 +1,19 @@
+[Unit]
+Description=Fluent Bit log shipper for log-analyzer
+After=network.target log-analyzer-ingest.service
+Wants=log-analyzer-ingest.service
+
+[Service]
+Type=simple
+# Fluent Bit must be able to read the application log files. Log shippers
+# commonly run as root for this; to drop privileges instead, run as a dedicated
+# user with SupplementaryGroups covering the log files' groups.
+User=root
+ExecStartPre=/usr/bin/install -d -m 0750 /var/lib/fluent-bit
+ExecStart=/opt/fluent-bit/bin/fluent-bit -c /etc/log-analyzer/fluent-bit.conf
+Restart=always
+RestartSec=2
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

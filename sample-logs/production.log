@@ -1,0 +1,18 @@
+[req-1a2b] Started GET "/users/5" for 10.0.0.1 at 2026-06-17 10:01:00 +0000
+[req-1a2b] Processing by UsersController#show as HTML
+[req-1a2b] Completed 500 Internal Server Error in 23ms
+[req-1a2b] NoMethodError (undefined method `name' for nil:NilClass):
+[req-1a2b] app/controllers/users_controller.rb:15:in `show'
+[req-1a2b] app/middleware/current_user.rb:8:in `call'
+[req-3c4d] Started GET "/users/91" for 10.0.0.7 at 2026-06-17 10:02:11 +0000
+[req-3c4d] Completed 500 Internal Server Error in 19ms
+[req-3c4d] NoMethodError (undefined method `name' for nil:NilClass):
+[req-3c4d] app/controllers/users_controller.rb:15:in `show'
+[req-3c4d] app/middleware/current_user.rb:8:in `call'
+[req-5e6f] Started POST "/orders" for 10.0.0.9 at 2026-06-17 10:03:42 +0000
+[req-5e6f] Completed 500 Internal Server Error in 51ms
+[req-5e6f] ActiveRecord::StatementInvalid (PG::UndefinedColumn: ERROR: column orders.totl does not exist):
+[req-5e6f] app/models/order.rb:42:in `total'
+[req-5e6f] app/controllers/orders_controller.rb:9:in `create'
+[req-7g8h] Started GET "/health" for 10.0.0.1 at 2026-06-17 10:04:00 +0000
+[req-7g8h] Completed 200 OK in 2ms

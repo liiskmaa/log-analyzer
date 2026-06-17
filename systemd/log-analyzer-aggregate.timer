@@ -1,0 +1,13 @@
+[Unit]
+Description=Run log-analyzer aggregation every 10 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+# Persistent=true => if the machine was off, run once immediately on boot so we
+# never silently skip an aggregation window.
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

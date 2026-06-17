@@ -1,0 +1,4 @@
+# Pin-friendly runtime deps. Install with: pip install -r requirements.txt
+psycopg2-binary>=2.9,<3
+PyYAML>=6.0,<7
+requests>=2.31,<3

@@ -1,0 +1,14 @@
+.git
+.venv
+**/__pycache__
+*.pyc
+.pytest_cache
+build
+dist
+*.egg-info
+sample-logs
+config/config.yml
+config/config.local.yml
+*.local.yml
+.env
+README.md

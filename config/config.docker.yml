@@ -1,0 +1,62 @@
+# Config baked for the docker-compose stack. Host-specific and secret values are
+# overridden by environment variables in docker-compose.yml (LA_DATABASE_DSN,
+# LA_OLLAMA_*, LA_SLACK_*), so this file holds the safe, structural defaults.
+
+database:
+  # Overridden by LA_DATABASE_DSN in compose; this is the compose-network default.
+  dsn: "postgresql://loganalyzer:loganalyzer@postgres:5432/loganalyzer"
+
+sources:
+  - name: rails
+    type: rails
+  - name: sidekiq
+    type: sidekiq
+  - name: nginx
+    type: nginx
+
+ingest:
+  max_frames: 8
+  max_message_chars: 2000
+  max_raw_excerpt_chars: 4000
+
+ingest_http:
+  host: "0.0.0.0"          # must listen on all interfaces inside the container
+  port: 9881
+  path: "/ingest"
+  token: ""               # set via LA_INGEST_HTTP_TOKEN if exposing the port
+
+aggregate:
+  lookback_minutes: 180
+
+# Demo-tuned intervals so `docker compose up` shows aggregated data quickly.
+# Raise these (e.g. 600 / 3600) for a real deployment.
+schedule:
+  aggregate_seconds: 60
+  analyze_seconds: 300
+
+ollama:
+  enabled: true            # overridden by LA_OLLAMA_ENABLED; falls back if unreachable
+  base_url: "http://ollama:11434"
+  model: "qwen2.5"
+  timeout_seconds: 120
+  max_groups: 40
+
+thresholds:
+  spike_growth_pct: 100
+  spike_min_count: 10
+  new_critical_min_count: 5
+  critical_classes:
+    - "ActiveRecord::StatementInvalid"
+    - "PG::Error"
+    - "PG::ConnectionBad"
+    - "Redis::CannotConnectError"
+    - "ActiveRecord::ConnectionTimeoutError"
+
+slack:
+  enabled: false           # overridden by LA_SLACK_ENABLED / LA_SLACK_WEBHOOK_URL
+  webhook_url: ""
+  min_severity: "warning"
+  username: "log-analyzer"
+
+logging:
+  level: "INFO"

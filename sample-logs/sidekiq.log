@@ -1,0 +1,8 @@
+2026-06-17T10:05:01.120Z 1 TID-abc123 INFO: start
+2026-06-17T10:05:01.450Z 1 TID-abc123 WARN: Redis::CannotConnectError: Error connecting to Redis on 127.0.0.1:6379 (Errno::ECONNREFUSED)
+2026-06-17T10:05:01.450Z 1 TID-abc123 WARN: /app/jobs/notify_job.rb:12:in `perform'
+2026-06-17T10:05:01.450Z 1 TID-abc123 WARN: /app/lib/queue/runner.rb:30:in `run'
+2026-06-17T10:05:02.000Z 1 TID-abc123 INFO: done
+2026-06-17T10:06:10.220Z 1 TID-def456 WARN: RuntimeError: payment gateway timeout after 5000ms
+2026-06-17T10:06:10.220Z 1 TID-def456 WARN: /app/jobs/charge_job.rb:21:in `perform'
+2026-06-17T10:06:10.220Z 1 TID-def456 WARN: /app/lib/queue/runner.rb:30:in `run'

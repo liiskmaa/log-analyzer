@@ -1,0 +1,15 @@
+[Unit]
+Description=log-analyzer aggregation pass (group events, update stats, fire alerts)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=oneshot
+User=logan
+Group=logan
+Environment=LA_CONFIG=/etc/log-analyzer/config.yml
+ExecStart=/opt/log-analyzer/.venv/bin/log-analyzer aggregate
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

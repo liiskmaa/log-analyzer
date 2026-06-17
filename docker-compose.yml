@@ -1,0 +1,127 @@
+# Fully containerized log-analyzer stack.
+#
+#   docker compose up -d --build          # full stack incl. local AI (Ollama)
+#
+# First boot downloads the model (~5 GB) in the background; until it finishes the
+# analyzer uses its deterministic fallback, then switches to the AI automatically.
+#
+# Logs to ingest come from ${APP_LOG_DIR} (default ./sample-logs) mounted into
+# Fluent Bit. Point it at your real log directory for production.
+
+name: log-analyzer
+
+x-app-env: &app-env
+  LA_CONFIG: /etc/log-analyzer/config.yml
+  LA_DATABASE_DSN: postgresql://loganalyzer:${POSTGRES_PASSWORD:-loganalyzer}@postgres:5432/loganalyzer
+  LA_OLLAMA_ENABLED: ${OLLAMA_ENABLED:-true}
+  LA_OLLAMA_BASE_URL: http://ollama:11434
+  LA_OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5}
+  LA_SLACK_ENABLED: ${SLACK_ENABLED:-false}
+  LA_SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+  LA_INGEST_HTTP_TOKEN: ${INGEST_TOKEN:-}
+
+x-app-build: &app-build
+  build:
+    context: .
+  image: log-analyzer:latest
+  volumes:
+    - ./config/config.docker.yml:/etc/log-analyzer/config.yml:ro
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: loganalyzer
+      POSTGRES_USER: loganalyzer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-loganalyzer}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loganalyzer -d loganalyzer"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # One-shot: apply migrations, then exit. Others wait for it to complete.
+  migrate:
+    <<: *app-build
+    environment: *app-env
+    command: ["migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  ingest:
+    <<: *app-build
+    environment: *app-env
+    command: ["ingest"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9881/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    expose:
+      - "9881"
+    # Uncomment to reach the receiver from the host (set INGEST_TOKEN first!):
+    # ports:
+    #   - "127.0.0.1:9881:9881"
+    restart: unless-stopped
+
+  scheduler:
+    <<: *app-build
+    environment: *app-env
+    command: ["scheduler"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  fluent-bit:
+    image: fluent/fluent-bit:3.1
+    volumes:
+      - ./deploy/fluent-bit.docker.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./deploy/parsers.conf:/fluent-bit/etc/parsers.conf:ro
+      - ${APP_LOG_DIR:-./sample-logs}:/var/log/app:ro
+      - fbstate:/var/lib/fluent-bit
+    depends_on:
+      ingest:
+        condition: service_started
+    restart: unless-stopped
+
+  # --- LLM: part of the default stack ----------------------------------------
+  # The analyzer degrades to a deterministic summary only if Ollama is
+  # unreachable (resilience), not as the normal mode. To run WITHOUT the AI on a
+  # resource-constrained host, start with `--scale ollama=0 --scale ollama-init=0`
+  # and set OLLAMA_ENABLED=false in .env.
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # One-shot model pull so analyze has a model to talk to (runs on first boot).
+  ollama-init:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${OLLAMA_MODEL:-qwen2.5}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  pgdata:
+  fbstate:
+  ollama:

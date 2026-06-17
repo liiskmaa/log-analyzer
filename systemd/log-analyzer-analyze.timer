@@ -1,0 +1,11 @@
+[Unit]
+Description=Run log-analyzer LLM analysis hourly
+
+[Timer]
+OnBootSec=5min
+OnCalendar=hourly
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
